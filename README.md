@@ -26,6 +26,8 @@ At the first start, macOS asks for the Accessibility permission. Set it to on.
 It finds windows on other Spaces, full-screen windows, minimized windows and Terminal tabs. A small typo is OK.
 It does not find browser tabs.
 
+To start it at login, select Start at Login in the menu bar menu.
+
 ## Build
 
 ```sh

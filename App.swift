@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import ServiceManagement
 import SwiftUI
 
 // The hotkey: Command-Shift-Y. Change it here.
@@ -160,9 +161,10 @@ final class Panel: NSPanel {
 // MARK: - App
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
     private let model = Model()
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let loginItem = NSMenuItem(title: "Start at Login", action: #selector(toggleStartAtLogin), keyEquivalent: "")
     private let watcher = WindowWatcher()
     private lazy var panel = makePanel()
 
@@ -183,6 +185,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let label = hotKeyWorks ? hotKeyLabel : "\(hotKeyLabel) is in use"
         menu.addItem(withTitle: "Find Window…   \(label)", action: #selector(show), keyEquivalent: "").target = self
         menu.addItem(.separator())
+        loginItem.target = self
+        menu.addItem(loginItem)
+        menu.delegate = self
         menu.addItem(withTitle: "Quit FindWindow", action: #selector(NSApplication.terminate), keyEquivalent: "")
         statusItem.menu = menu
 
@@ -195,6 +200,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let main = NSMenu()
         main.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = edit
         NSApp.mainMenu = main
+    }
+
+    /// The user can also change this in System Settings, so read it each time the menu opens.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+    }
+
+    @objc private func toggleStartAtLogin() {
+        let service = SMAppService.mainApp
+        do {
+            if service.status == .enabled { try service.unregister() } else { try service.register() }
+        } catch {
+            // The user set it to off in System Settings: only the user can set it to on there.
+            if service.status == .requiresApproval { return SMAppService.openSystemSettingsLoginItems() }
+            NSApp.activate()
+            NSApp.presentError(error)
+        }
     }
 
     private func registerHotKey() -> Bool {
