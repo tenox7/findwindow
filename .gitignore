@@ -1,0 +1,5 @@
+.env
+.DS_Store
+build/
+FindWindow.app/
+FindWindow.dmg
