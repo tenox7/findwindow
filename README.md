@@ -34,3 +34,7 @@ make install    # copy it to /Applications and open it
 ```
 
 To change the hotkey, edit the top of `App.swift`.
+
+## License
+
+[MIT](LICENSE)
